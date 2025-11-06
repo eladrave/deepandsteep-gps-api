@@ -13,6 +13,7 @@ from scipy.signal import savgol_filter
 
 from app.core.parser import TrackParser
 from app.core.phase_detector import PhaseDetector, PhaseThresholds
+from app.core.map_generator import MapGenerator
 from app.api.models import (
     AnalysisConfig, AnalysisResult, JumpMetrics, JumpEvents,
     EventDetails, PatternPhase, FreefallMetrics, CanopyMetrics,
@@ -38,6 +39,7 @@ class TrackAnalyzer:
         self.config = config
         self.parser = TrackParser(config.model_dump())
         self.detector = PhaseDetector()
+        self.map_generator = MapGenerator()
         self.df = None
         self.ground_msl = None
         self.phases = None
@@ -372,11 +374,33 @@ class TrackAnalyzer:
         
     def _generate_visualizations(self, csv_path: str) -> Tuple[str, str, str]:
         """Generate GeoJSON and map visualizations."""
-        # For now, return placeholder paths
-        # This will be implemented in the map_generator module
         base_name = Path(csv_path).stem
-        geojson_path = f"tracks/{base_name}.geojson"
-        map_png_path = f"tracks/{base_name}.png"
-        map_html_path = f"tracks/{base_name}.html"
+        
+        # Generate maps and GeoJSON
+        geojson_path, map_png_path, map_html_path = self.map_generator.generate_all(
+            self.df, 
+            self.phases,
+            self._get_events_dict(),
+            base_name,
+            self.config.units.value
+        )
         
         return geojson_path, map_png_path, map_html_path
+    
+    def _get_events_dict(self) -> Dict:
+        """Convert events to dictionary format for map generator."""
+        events = {}
+        
+        if self.phases.get('exit'):
+            events['exit'] = self.phases['exit']
+            
+        if self.phases.get('deployment'):
+            events['deployment'] = self.phases['deployment']
+            
+        if self.phases.get('landing'):
+            events['landing'] = self.phases['landing']
+            
+        if self.phases.get('pattern'):
+            events['pattern'] = self.phases['pattern']
+            
+        return events
