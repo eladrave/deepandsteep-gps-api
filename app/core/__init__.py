@@ -1,0 +1,1 @@
+"""Core processing modules for GPS track analyzer."""
