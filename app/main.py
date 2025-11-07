@@ -10,6 +10,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, UploadFile, File, HTTPException, Form
 from fastapi.responses import JSONResponse, FileResponse
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 import uvicorn
 
 from app.api.models import AnalysisConfig, AnalysisResult, ErrorResponse, Units
@@ -51,6 +52,10 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# Mount static files directory to serve generated maps and GeoJSON
+if Path("tracks").exists():
+    app.mount("/tracks", StaticFiles(directory="tracks"), name="tracks")
 
 
 @app.get("/")
